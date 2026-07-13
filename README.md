@@ -35,16 +35,17 @@ runtime note.
 ```bash
 cd ../inky && cargo build -p inky-ffi --release   # build libinky once
 cd ../inky-example-python
-pip install -r requirements.txt                   # installs Jinja2 (example 10 only)
-python3 run_all.py                                # runs every examples/*/run.py, writes dist/
-python3 run_all.py --verify                       # same, plus checks every output for its required markers
+python3 -m venv .venv                             # avoids PEP 668 "externally managed environment" on Homebrew Python
+.venv/bin/pip install -r requirements.txt         # installs Jinja2 (example 10 only)
+.venv/bin/python3 run_all.py                      # runs every examples/*/run.py, writes dist/
+.venv/bin/python3 run_all.py --verify             # same, plus checks every output for its required markers
 ```
 
 (A `Makefile` is also provided: `make examples` / `make verify` do the
 same two commands.)
 
-`python3 run_all.py --verify` prints `ok` for all ten examples. Output
-lands in `dist/NN-name/` (gitignored).
+`.venv/bin/python3 run_all.py --verify` prints `ok` for all ten examples.
+Output lands in `dist/NN-name/` (gitignored).
 
 ## The ten examples
 
