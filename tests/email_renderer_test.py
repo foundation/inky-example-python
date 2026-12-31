@@ -14,7 +14,7 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), "..")))
-import bootstrap  # noqa: E402  (adds the inky binding to sys.path)
+import bootstrap  # noqa: E402  (must come before `import inky`)
 
 sys.path.insert(0, os.path.join(os.path.dirname(bootstrap.__file__), "src"))
 from email_renderer import EmailRenderer  # noqa: E402

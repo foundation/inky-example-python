@@ -20,18 +20,15 @@ import re
 import sys
 from typing import Any, Optional
 
-# Make `import inky` work even if this module is imported without
-# bootstrap.py having run first (e.g. from tests/email_renderer_test.py).
-# Mirrors bootstrap.py's own sys.path insertion -- see its docstring for
-# why a direct sys.path.insert() (not a pip install) is the right move
-# here (this suite assumes inky-example-python is a sibling of inky/).
-_SRC_DIR = os.path.dirname(os.path.abspath(__file__))
-_INKY_SRC = os.path.normpath(
-    os.path.join(_SRC_DIR, "..", "..", "inky", "bindings", "python", "src")
-)
-if _INKY_SRC not in sys.path:
-    sys.path.insert(0, _INKY_SRC)
+# Make `import inky` work when this module is imported without
+# bootstrap.py having run first. bootstrap.py is in the repo root, one
+# folder up. It decides where the `inky` package comes from: the installed
+# `inky-email` package, or a local checkout when INKY_LOCAL=1.
+_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
+import bootstrap  # noqa: E402,F401
 import inky  # noqa: E402
 
 
@@ -49,8 +46,10 @@ class EmailRenderer:
     ) -> "inky.BuildResult":
         """
         Build one template. `data` is merged into the template (MiniJinja,
-        Jinja2/Twig-compatible syntax). Warnings go to stderr; failures
-        raise inky.InkyBuildError (warnings attached).
+        Jinja2/Twig-compatible syntax). The build always gets `data`, also
+        when it is empty, so a {{ }} tag never stays in the email as text.
+        Warnings go to stderr; failures raise inky.InkyBuildError
+        (warnings attached).
 
         Note: a cache HIT below returns early with an empty warnings list
         -- it never re-runs inky.build(), so it has nothing to report.
@@ -67,8 +66,9 @@ class EmailRenderer:
 
         merged_options: dict[str, Any] = {"plain_text": True}
         merged_options.update(options or {})
-        if data:
-            merged_options["data"] = data
+        # Inky fills in the {{ }} tags only when the options have `data`.
+        # An empty dict counts as data, so always pass one.
+        merged_options["data"] = data or {}
 
         cache_path = None
         if self.cache_dir is not None:

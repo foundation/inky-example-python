@@ -35,13 +35,14 @@ THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 dist = bootstrap.inky_example("10-twig-cms")
 emails_dir = os.path.join(THIS_DIR, "emails")
 
-# This is trusted, already-authored template content, not user input, so
-# autoescape is off -- matching how inky's own `data` merge behaves (no
-# HTML escaping). It also keeps the two orders comparable: the SAME
-# Jinja2 environment renders in both orders, so whatever escaping policy
-# is chosen applies identically either way; only the ORDER of Jinja2 vs.
-# inky differs between them.
-env = Environment(loader=FileSystemLoader(emails_dir), autoescape=False)
+# autoescape is on. Jinja2 does not escape values unless you ask, and a
+# name such as "<b>Ada" would then add markup to the email. With
+# autoescape=True it shows as text, as it does with inky's own `data`
+# merge, which escapes every value. Nothing in this template inserts
+# trusted HTML, so no value needs the `safe` filter. The SAME Jinja2
+# environment renders in both orders, so the escaping is identical either
+# way; only the ORDER of Jinja2 vs. inky differs between them.
+env = Environment(loader=FileSystemLoader(emails_dir), autoescape=True)
 
 # Genuinely Jinja2-only: inky's own `data` merge (MiniJinja) has no
 # mechanism for user-registered filters from Python. `|upper` in the

@@ -1,25 +1,16 @@
 """
-Shared bootstrap for every example's run.py.
+Shared setup for every example's run.py and verify.py.
 
-Adds the `inky` Python binding to sys.path — mirroring how
-inky/bindings/python/test.py loads it in development: a direct
-sys.path.insert() at bindings/python/src, not a pip install. This suite
-assumes inky-example-python is checked out as a SIBLING of inky/ (same
-assumption the PHP suite makes about its Composer path repository — see
-SUITE.md "Runtime requirements" §1 and the "Porting notes for Stage C"
-§2(a) sanity check).
+By default the examples use the `inky-email` package from PyPI, which
+`pip install -r requirements.txt` installs. The package needs the Inky
+library (libinky) in its folder: see "60-second quick start" in the
+README.
 
-Runtime note (this suite's own Task-1-equivalent sanity check): unlike
-Composer's symlinked path repository, this sys.path insertion points
-directly at bindings/python/src — there is no package-manager symlink
-anywhere in the loop, so there's nothing for __file__ resolution inside
-inky/__init__.py to get fooled by. Its own dylib lookup (_find_library(),
-resolved relative to its own __file__, four directories up to
-target/release/) works completely unmodified. No special wiring was
-needed; unlike PHP's `minimum-stability`/`prefer-stable` composer fix,
-there is no equivalent dependency-resolver quirk here either, since this
-suite never asks pip to resolve inky itself — only Jinja2 (a normal,
-stable PyPI release) is installed via requirements.txt.
+To run the suite against a local checkout of Inky, set INKY_LOCAL=1. The
+checkout must be a sibling of this repo (../inky). This file then puts
+../inky/bindings/python/src first on sys.path, so `import inky` loads the
+binding of the checkout and not the installed package. That binding finds
+../inky/target/release/libinky.* by itself.
 
 Every example's run.py starts with:
 
@@ -35,12 +26,15 @@ import os
 import sys
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
-_INKY_SRC = os.path.normpath(
-    os.path.join(_ROOT, "..", "inky", "bindings", "python", "src")
-)
 
-if _INKY_SRC not in sys.path:
-    sys.path.insert(0, _INKY_SRC)
+if os.environ.get("INKY_LOCAL", "") not in ("", "0"):
+    _INKY_SRC = os.path.normpath(
+        os.path.join(_ROOT, "..", "inky", "bindings", "python", "src")
+    )
+    if not os.path.isdir(_INKY_SRC):
+        sys.exit(f"INKY_LOCAL is set, but there is no Inky checkout at {_INKY_SRC}")
+    if _INKY_SRC not in sys.path:
+        sys.path.insert(0, _INKY_SRC)
 
 
 def inky_example(name: str) -> str:
